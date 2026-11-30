@@ -163,6 +163,16 @@ _jimple_git_branch() {
 	print -r -- "${_jimple_delim}%F{cyan}${_jimple_icons[VCS_BRANCH_ICON]}%f %F{$branch_color}${git_branch}%f${indicators}"
 }
 
+_jimple_clear_pr_cache() {
+	local cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/pr-status-v2
+	local -a info
+	info=("${(@f)$(git rev-parse --show-toplevel --abbrev-ref HEAD 2>/dev/null)}")
+	[[ -n ${info[2]} ]] || return     # not a git repo (or no commits)
+	local key=${info[1]//\//%}%%${info[2]//\//%}   # /a/b + feat/x -> %a%b%%feat%x
+	local cache_file=$cache_dir/$key
+	rm -f "$cache_file"
+}
+
 _jimple_get_pr_num() {
 	local cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/pr-status-v2
 	# key on repo root + branch, so subdirectories share an entry and
