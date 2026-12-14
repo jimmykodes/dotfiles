@@ -31,8 +31,9 @@ _jimple_icons=(
 	PR_MERGED_ICON   $'\uF419' # 
 	PR_CLOSED_ICON   $'\uF4DC' # 
 
-	PYTHON_ICON $'\uE73C' # 
-	DOCKER_ICON $'\uF21F' # 
+	PYTHON_ICON $'\uE73C'     # 
+	DOCKER_ICON $'\uF21F'     # 
+	GCP_ICON    $'\U000F11F6' # 󱇶
 
 	MULTILINE_FIRST_PROMPT_PREFIX $'\u256D\u2500' # ╭─
 	MULTILINE_LAST_PROMPT_PREFIX  $'\u2570\u2500' # ╰─
@@ -260,6 +261,50 @@ _jimple_get_pr_num() {
 	fi
 }
 
+typeset -g _jimple_gcloud_status=""
+typeset -g _jimple_gcloud_fd=""
+typeset -gi _jimple_gcloud_checked=0
+typeset -gi _jimple_gcloud_ttl=300
+
+_jimple_gcloud_callback() {
+	local fd="$1" line
+	if [[ -z $2 || $2 == hup ]]; then
+		read -r -u $fd line
+		if [[ -z $line ]]; then
+			_jimple_gcloud_status=""
+		else
+			_jimple_gcloud_status="${_jimple_delim}${line}"
+		fi
+		_jimple_gcloud_checked=$EPOCHSECONDS
+	fi
+	zle -F $fd
+	exec {fd}<&-
+	_jimple_gcloud_fd=""
+	zle && zle reset-prompt
+}
+
+_jimple_get_gcloud() {
+	if gcloud auth print-access-token >/dev/null 2>&1; then
+		print -r -- "%F{green}${_jimple_icons[GCP_ICON]}%f"
+	else
+		print -r -- "%F{red}${_jimple_icons[GCP_ICON]}%f"
+	fi
+}
+
+_jimple_gcloud() {
+	[[ -n $_jimple_gcloud_fd ]] && return
+	(( EPOCHSECONDS - _jimple_gcloud_checked < _jimple_gcloud_ttl )) && return
+	exec {_jimple_gcloud_fd}< <(_jimple_get_gcloud)
+	zle -F $_jimple_gcloud_fd _jimple_gcloud_callback
+}
+
+_jimple_force_gcloud() {
+	_jimple_gcloud_status=""
+	_jimple_gcloud_checked=0
+	_jimple_gcloud
+}
+
+
 typeset -g _jimple_pr_num=""
 typeset -g _jimple_pr_fd=
 
@@ -333,6 +378,7 @@ _jimple_precmd() {
 	_jimple_s_venv=$(_jimple_venv)
 	_jimple_s_docker=$(_jimple_docker)
 	_jimple_gh_pr   # starts the async PR job
+	_jimple_gcloud
 }
 add-zsh-hook precmd _jimple_precmd
 
@@ -342,6 +388,7 @@ _jimple_prompt+='${_jimple_s_ssh}'
 _jimple_prompt+='${_jimple_s_wd}'
 _jimple_prompt+='${_jimple_s_git}'
 _jimple_prompt+='${_jimple_pr_num}'
+_jimple_prompt+='${_jimple_gcloud_status}'
 _jimple_prompt+='${_jimple_s_venv}'
 _jimple_prompt+='${_jimple_s_docker}'
 _jimple_prompt+="${_jimple_newline}"

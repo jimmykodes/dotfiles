@@ -61,7 +61,7 @@
 	; worktree
 	wt = worktree
 	wtco = "!f() { git worktree add --checkout -b $1 $1 origin/$1; }; f"
-	wtb = "!f() { git worktree add -b  \"$1\" \"$1\" \"$2\"; }; f"
+	wtb = "!f() { git worktree add -b  \"$1\" \"$1\" \"${2:-$(git main-branch)}\"; }; f"
 	wtd = "!f() { git worktree list | awk '{ print $1 }' | rg -v \"($(basename $PWD)|main)$\" | xargs -n 1 git worktree remove; }; f"
 	wtdf = "!f() { git worktree list | awk '{ print $1 }' | rg -v \"($(basename $PWD)|main)$\" | xargs -n 1 git worktree remove --force; }; f"
 
